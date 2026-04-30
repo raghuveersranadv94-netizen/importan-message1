@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Message</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transition: all 0.5s ease;
+        }
+        .success-container {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #333;
+            animation: celebrate 1s ease-out;
+        }
+        @keyframes celebrate {
+            0% { transform: scale(0.8) rotate(-5deg); opacity: 0; }
+            50% { transform: scale(1.05) rotate(2deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .input-section, .success-section {
+            display: block;
+        }
+        .success-section {
+            display: none;
+        }
+        .success-section.show {
+            display: block;
+        }
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        button:hover:not(:disabled) {
+            background: #ff5252;
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .error {
+            color: #ff6b6b;
+            font-size: 1.1em;
+            margin: 10px 0;
+            display: none;
+        }
+        .message {
+            font-size: 1.4em;
+            line-height: 1.6;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        .emoji {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="mainContainer">
+        <!-- Input Section -->
+        <div class="input-section" id="inputSection">
+            <h1>🔐 Secret Message</h1>
+            <input type="text" id="nameInput" placeholder="Enter your name..." maxlength="20">
+            <button onclick="checkName()">Submit</button>
+            <div id="errorMsg" class="error"></div>
+        </div>
+
+        <!-- Success Section -->
+        <div class="success-section" id="successSection">
+            <div class="emoji">🎉</div>
+            <h1>Message Unlocked!</h1>
+            <div class="message">
+                <strong>You’re the one who stares at everyone just to get attention, right?</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, push } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+        const firebaseConfig = {
+            databaseURL: "https://important-message-19e31-default-rtdb.asia-southeast1.firebasedatabase.app/"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        let attemptCount = 0;
+
+        function saveAttempt(name, isCorrect) {
+            const timestamp = new Date().toLocaleString('en-IN');
+            const attemptData = {
+                name: name,
+                isCorrect: isCorrect,
+                timestamp: timestamp,
+                attemptNumber: attemptCount
+            };
+            
+            push(ref(database, 'attempts'), attemptData);
+        }
+
+        function checkName() {
+            const name = document.getElementById('nameInput').value.trim();
+            const errorMsg = document.getElementById('errorMsg');
+
+            if (!name) {
+                showError("Please enter a name!");
+                return;
+            }
+
+            attemptCount++;
+
+            saveAttempt(name, false);
+
+            if (name.toLowerCase() === "tanisha") {
+                // Correct name - Show success message SAME PAGE pe
+                saveAttempt(name, true);
+                showSuccess();
+            } else if (attemptCount === 1) {
+                showError("apnaa sahi naam daalo!");
+            } else {
+                showError("ab sahi naam daalkar dekh lo!");
+            }
+        }
+
+        function showError(msg) {
+            const errorMsg = document.getElementById('errorMsg');
+            errorMsg.textContent = msg;
+            errorMsg.style.display = 'block';
+            document.getElementById('successSection').classList.remove('show');
+        }
+
+        function showSuccess() {
+            // Hide input section, show success section
+            document.getElementById('inputSection').style.display = 'none';
+            document.getElementById('successSection').classList.add('show');
+            document.getElementById('mainContainer').classList.add('success-container');
+        }
+
+        // Enter key support
+        document.getElementById('nameInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkName();
+            }
+        });
+    </script>
+</body>
+</html>
